@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>የዕለት ተዕለት የንግድ መዝገቢያ ፖርታል</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #16a085;
+            --success-color: #27ae60;
+            --danger-color: #c0392b;
+            --light-bg: #f8f9fa;
+            --dark-text: #2c3e50;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #eef2f3;
+            color: var(--dark-text);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 20px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .auth-container {
+            max-width: 400px;
+            width: 90%;
+            margin: 50px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .auth-toggle {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+        }
+
+        .auth-toggle button {
+            background: none;
+            border: none;
+            border-radius: 0;
+            cursor: pointer;
+            font-weight: bold;
+            color: #7f8c8d;
+            padding: 0 0 5px 0;
+            width: auto;
+            font-size: 16px;
+        }
+
+        .auth-toggle button:hover {
+            background: none;
+            color: var(--primary-color);
+        }
+
+        .auth-toggle button.active {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        .auth-heading {
+            margin-bottom: 15px;
+            text-align: center;
+            color: var(--primary-color);
+        }
+
+        .container {
+            display: none;
+            flex: 1;
+            max-width: 1400px;
+            width: 100%;
+            margin: 20px auto;
+            gap: 20px;
+            padding: 0 20px;
+        }
+
+        .user-bar {
+            background-color: #fff;
+            padding: 10px 20px;
+            margin: 10px 20px 0 20px;
+            border-radius: 8px;
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        .logout-btn {
+            background-color: var(--danger-color);
+            padding: 5px 15px;
+            font-size: 14px;
+            width: auto;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .logout-btn:hover {
+            background-color: #a93226;
+        }
+
+        .form-section {
+            flex: 1;
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+
+        .data-section {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: var(--primary-color);
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 10px;
+        }
+
+        .cards-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            text-align: center;
+            border-top: 4px solid var(--primary-color);
+        }
+
+        .card.sales {
+            border-top-color: var(--secondary-color);
+        }
+
+        .card.expenses {
+            border-top-color: var(--danger-color);
+        }
+
+        .card.profit {
+            border-top-color: var(--success-color);
+        }
+
+        .card h3 {
+            font-size: 14px;
+            text-transform: uppercase;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+        }
+
+        .card .amount {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button[type="submit"]:hover {
+            background-color: #117a65;
+        }
+
+        .table-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            overflow-x: auto;
+            flex: 1;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: var(--light-bg);
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .type-sales {
+            color: var(--success-color);
+            font-weight: bold;
+        }
+
+        .type-expenses {
+            color: var(--danger-color);
+            font-weight: bold;
+        }
+
+        .delete-btn {
+            background-color: var(--danger-color);
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            width: auto;
+        }
+
+        .delete-btn:hover {
+            background-color: #a93226;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                flex-direction: column;
+            }
+            .cards-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>የዕለት ተዕለት የንግድ መዝገቢያ ፖርታል</h1>
+    </header>
+
+    <div class="auth-container" id="authContainer">
+        <div class="auth-toggle">
+            <button type="button" id="loginToggle" class="active" onclick="switchAuth('login')">ግባ (Login)</button>
+            <button type="button" id="registerToggle" onclick="switchAuth('register')">ተመዝገብ (Sign Up)</button>
+        </div>
+        <h2 id="authTitle" class="auth-heading">መለያህ ውስጥ ግባ</h2>
+        <form id="authForm">
+            <div class="form-group">
+                <label for="authEmail">ኢሜል (Email)</label>
+                <input type="email" id="authEmail" required>
+            </div>
+            <div class="form-group">
+                <label for="authPassword">የይለፍ ቃል (Password)</label>
+                <input type="password" id="authPassword" required>
+            </div>
+            <button type="submit" id="authSubmitBtn">ግባ</button>
+        </form>
+    </div>
+
+    <div class="user-bar" id="userBar">
+        <div>እንኳን ደህና መጣህ፣ <strong id="currentUserEmail">ተጠቃሚ</strong>!</div>
+        <button type="button" class="logout-btn" onclick="logout()">ውጣ (Logout)</button>
+    </div>
+
+    <div class="container" id="mainWorkspace">
+        <div class="form-section">
+            <h2>አዲስ መዝገብ ያስገቡ</h2>
+            <form id="ledgerForm">
+                <div class="form-group">
+                    <label for="date">ቀን</label>
+                    <input type="date" id="date" required>
+                </div>
+                <div class="form-group">
+                    <label for="type">የመዝገብ አይነት</label>
+                    <select id="type" required>
+                        <option value="" disabled selected>የመዝገብ አይነት ይምረጡ...</option>
+                        <option value="sales">ሽያጭ (Income)</option>
+                        <option value="expenses">ወጪ (Expense)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="description">የምክንያት ዝርዝር</label>
+                    <input type="text" id="description" placeholder="ለምሳሌ፡ የዕቃ ሽያጭ..." required>
+                </div>
+                <div class="form-group">
+                    <label for="amount">የገንዘብ መጠን (ETB)</label>
+                    <input type="number" id="amount" min="0.01" step="0.01" placeholder="0.00" required>
+                </div>
+                <button type="submit">ይመዝግቡ</button>
+            </form>
+        </div>
+
+        <div class="data-section">
+            <div class="cards-container">
+                <div class="card sales">
+                    <h3>ጠቅላላ ሽያጭ</h3>
+                    <div class="amount" id="totalSales">0.00 ብር</div>
+                </div>
+                <div class="card expenses">
+                    <h3>ጠቅላላ ወጪ</h3>
+                    <div class="amount" id="totalExpenses">0.00 ብር</div>
+                </div>
+                <div class="card profit">
+                    <h3>የተጣራ ትርፍ</h3>
+                    <div class="amount" id="netProfit">0.00 ብር</div>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <h2>የመዝገቦች ዝርዝር</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ቀን</th>
+                            <th>አይነት</th>
+                            <th>ምክንያት</th>
+                            <th>የገንዘብ መጠን</th>
+                            <th>ድርጊት</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ledgerBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // *** Firebase Configuration ***
+        // Replace with your actual Firebase project credentials from the Firebase Console
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        document.getElementById('date').valueAsDate = new Date();
+        let authMode = 'login';
+        let currentUser = null;
+        let unsubscribeLedger = null;
+
+        function switchAuth(mode) {
+            authMode = mode;
+            document.getElementById('loginToggle').classList.toggle('active', mode === 'login');
+            document.getElementById('registerToggle').classList.toggle('active', mode === 'register');
+            document.getElementById('authTitle').innerText = mode === 'login' ? 'መለያህ ውስጥ ግባ' : 'አዲስ አካውንት ፍጠር';
+            document.getElementById('authSubmitBtn').innerText = mode === 'login' ? 'ግባ' : 'ተመዝገብ';
+        }
+
+        document.getElementById('authForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const email = document.getElementById('authEmail').value;
+            const password = document.getElementById('authPassword').value;
+
+            if (authMode === 'register') {
+                auth.createUserWithEmailAndPassword(email, password)
+                    .then(() => {
+                        alert('ምዝገባው ተሳክቷል!');
+                        switchAuth('login');
+                    })
+                    .catch(error => alert(error.message));
+            } else {
+                auth.signInWithEmailAndPassword(email, password)
+                    .catch(error => alert(error.message));
+            }
+        });
+
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('authContainer').style.display = 'none';
+                document.getElementById('userBar').style.display = 'flex';
+                document.getElementById('mainWorkspace').style.display = 'flex';
+                document.getElementById('currentUserEmail').innerText = user.email;
+                setupFirestoreListener();
+            } else {
+                currentUser = null;
+                if (unsubscribeLedger) {
+                    unsubscribeLedger();
+                    unsubscribeLedger = null;
+                }
+                document.getElementById('authContainer').style.display = 'block';
+                document.getElementById('userBar').style.display = 'none';
+                document.getElementById('mainWorkspace').style.display = 'none';
+                document.getElementById('ledgerBody').innerHTML = '';
+            }
+        });
+
+        function logout() {
+            auth.signOut();
+        }
+
+        document.getElementById('ledgerForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!currentUser) return;
+
+            const newTx = {
+                userId: currentUser.uid,
+                date: document.getElementById('date').value,
+                type: document.getElementById('type').value,
+                description: document.getElementById('description').value,
+                amount: parseFloat(document.getElementById('amount').value),
+                createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            db.collection('transactions').add(newTx)
+                .then(() => {
+                    document.getElementById('description').value = '';
+                    document.getElementById('amount').value = '';
+                })
+                .catch(error => alert('Error adding transaction: ' + error.message));
+        });
+
+        function setupFirestoreListener() {
+            if (unsubscribeLedger) {
+                unsubscribeLedger();
+            }
+
+            unsubscribeLedger = db.collection('transactions')
+                .where('userId', '==', currentUser.uid)
+                .orderBy('date', 'desc')
+                .onSnapshot(snapshot => {
+                    const tbody = document.getElementById('ledgerBody');
+                    tbody.innerHTML = '';
+                    let totalSalesAmount = 0;
+                    let totalExpensesAmount = 0;
+
+                    snapshot.forEach(doc => {
+                        const tx = doc.data();
+                        const row = document.createElement('tr');
+                        const typeText = tx.type === 'sales' ? 'ሽያጭ' : 'ወጪ';
+                        const typeClass = tx.type === 'sales' ? 'type-sales' : 'type-expenses';
+
+                        const dateCell = document.createElement('td');
+                        dateCell.textContent = tx.date;
+
+                        const typeCell = document.createElement('td');
+                        typeCell.className = typeClass;
+                        typeCell.textContent = typeText;
+
+                        const descCell = document.createElement('td');
+                        descCell.textContent = tx.description;
+
+                        const amountCell = document.createElement('td');
+                        amountCell.textContent = `${tx.amount.toFixed(2)} ብር`;
+
+                        const actionCell = document.createElement('td');
+                        const delBtn = document.createElement('button');
+                        delBtn.type = 'button';
+                        delBtn.className = 'delete-btn';
+                        delBtn.textContent = 'ሰርዝ';
+                        delBtn.onclick = () => deleteTransaction(doc.id);
+                        actionCell.appendChild(delBtn);
+
+                        row.append(dateCell, typeCell, descCell, amountCell, actionCell);
+                        tbody.appendChild(row);
+
+                        if (tx.type === 'sales') totalSalesAmount += tx.amount;
+                        else totalExpensesAmount += tx.amount;
+                    });
+
+                    const netProfitAmount = totalSalesAmount - totalExpensesAmount;
+                    document.getElementById('totalSales').innerText = `${totalSalesAmount.toFixed(2)} ብር`;
+                    document.getElementById('totalExpenses').innerText = `${totalExpensesAmount.toFixed(2)} ብር`;
+
+                    const profitCard = document.getElementById('netProfit');
+                    profitCard.innerText = `${netProfitAmount.toFixed(2)} ብር`;
+                    profitCard.style.color = netProfitAmount < 0 ? '#c0392b' : '#27ae60';
+                });
+        }
+
+        function deleteTransaction(docId) {
+            if (confirm("ይህንን መዝገብ መሰረዝ ትፈልጋለህ?")) {
+                db.collection('transactions').doc(docId).delete()
+                    .catch(error => alert('Error removing document: ' + error.message));
+            }
+        }
+    </script>
+</body>
+</html>
